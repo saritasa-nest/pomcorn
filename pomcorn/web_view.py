@@ -1,6 +1,9 @@
 from contextlib import contextmanager
 
-from selenium.common.exceptions import TimeoutException
+from selenium.common.exceptions import (
+    StaleElementReferenceException,
+    TimeoutException,
+)
 from selenium.webdriver import ActionChains
 from selenium.webdriver.remote.webdriver import WebDriver
 from selenium.webdriver.remote.webelement import WebElement
@@ -20,6 +23,15 @@ class WebView:
     # `wait_until_locator_invisible_with_delay` method. Can be overridden in
     # subclasses.
     appearance_timeout: float = 2.0
+
+    # Exceptions ignored by `WebDriverWait` while polling wait conditions.
+    # `StaleElementReferenceException` is ignored because an element may be
+    # re-rendered during waiting (e.g. "flash" buttons that briefly change
+    # their label to "Saving..."), so instead of failing, wait re-checks the
+    # condition with a fresh element. Can be overridden in subclasses.
+    wait_ignored_exceptions: tuple[type[Exception], ...] = (
+        StaleElementReferenceException,
+    )
 
     def __init__(
         self,
@@ -132,6 +144,11 @@ class WebView:
 
         If no arguments are provided, returns the default wait instance.
 
+        Exceptions from `wait_ignored_exceptions` (by default
+        `StaleElementReferenceException`) are ignored during waiting: if the
+        element is re-rendered while waiting, the condition is checked again
+        instead of propagating the exception to the caller.
+
         """
         if not timeout:
             return self.wait
@@ -140,6 +157,7 @@ class WebView:
             driver=self.webdriver,
             timeout=timeout,
             poll_frequency=self.poll_frequency,
+            ignored_exceptions=self.wait_ignored_exceptions,
         )
 
     @property

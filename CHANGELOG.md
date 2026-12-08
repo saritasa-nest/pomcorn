@@ -8,6 +8,11 @@ We follow [Semantic Versions](https://semver.org/).
   `CHANGELOG.md`: sets today's date if release date is missing, reports
   invalid date or date earlier than previous release one, and syncs project
   version in `pyproject.toml` with the latest released version.
+- Ignore `StaleElementReferenceException` in all waits (`wait_until_clickable`,
+  `wait_until_visible`, etc.). Sometimes elements are re-rendered during
+  waiting (e.g. "flash" buttons that briefly change their label), which caused
+  waits to fail instead of re-checking the condition. Ignored exceptions can
+  be customized via `WebView.wait_ignored_exceptions` class attribute.
 
 ## 0.12.0 (28.10.26)
 
