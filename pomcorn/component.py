@@ -61,7 +61,6 @@ class Component(WebView, Generic[TPage]):
         """
         super().__init__(
             page.webdriver,
-            app_root=page.app_root,
             wait_timeout=page.wait._timeout,
         )
         self.page = page
