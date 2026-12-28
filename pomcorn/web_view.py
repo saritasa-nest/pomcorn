@@ -25,7 +25,6 @@ class WebView:
         self,
         webdriver: WebDriver,
         *,
-        app_root: str,
         wait_timeout: float,
         poll_frequency: float = 0,
     ):
@@ -33,7 +32,6 @@ class WebView:
 
         Args:
             webdriver: Instance of a class for managing the browser.
-            app_root: The URL of browser.
             wait_timeout: Number of seconds before timing out.
             poll_frequency: Time between checks of `wait` condition, lower
                 interval - faster checks. This allows to improve overall tests
@@ -41,7 +39,6 @@ class WebView:
 
         """
         self.webdriver = webdriver
-        self.app_root = app_root
         self.wait_timeout = wait_timeout
         self.poll_frequency = poll_frequency
         self.wait = self.get_wait(self.wait_timeout)

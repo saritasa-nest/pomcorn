@@ -8,6 +8,19 @@ We follow [Semantic Versions](https://semver.org/).
   `CHANGELOG.md`: sets today's date if release date is missing, reports
   invalid date or date earlier than previous release one, and syncs project
   version in `pyproject.toml` with the latest released version.
+- Add support for pages without base URL: `Page.APP_ROOT` is now optional
+  (`None` by default), so pages without known base URL (e.g. third-party auth
+  pages) can be initialized without `APP_ROOT = ""` workaround. Navigation
+  methods that require application root (`open`, `open_from_url`,
+  `navigate_relative`) raise `ValueError` with clear message if it is not
+  specified.
+- **Breaking change**: remove `app_root` argument and attribute from `WebView`
+  and `Component` classes, it is now available only in `Page`. Use
+  `component.page.app_root` instead of `component.app_root`.
+- Rework `Page.open` signature to accept `*args, **kwargs` and delegate to
+  `open_from_url` with `path="/"`. `open_from_url` now also passes positional
+  arguments to page initialization. This allows overriding `open` in
+  subclasses with custom signature without disabling mypy checks.
 
 ## 0.12.0 (28.10.26)
 

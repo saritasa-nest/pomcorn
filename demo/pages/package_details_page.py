@@ -17,7 +17,7 @@ class PackageDetailsPage(PyPIPage):
         ).get_text()
 
     @classmethod
-    def open(  # type: ignore
+    def open(
         cls,
         webdriver: WebDriver,
         package_name: str,

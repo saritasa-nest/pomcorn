@@ -13,7 +13,12 @@ class Page(WebView):
 
     """
 
-    APP_ROOT: str
+    # The base URL of the application. Can be left as `None` for pages that
+    # don't have a known base URL (e.g. third-party auth pages that the app
+    # redirects to). Such pages can't be opened via `open`/`open_from_url` or
+    # navigated with `navigate_relative`, but can be initialized directly
+    # after redirection.
+    APP_ROOT: str | None = None
 
     def __init__(
         self,
@@ -37,9 +42,9 @@ class Page(WebView):
                 speed.
 
         """
+        self.app_root = app_root or self.APP_ROOT
         super().__init__(
             webdriver,
-            app_root=app_root or self.APP_ROOT,
             wait_timeout=wait_timeout,
             poll_frequency=poll_frequency,
         )
@@ -56,36 +61,24 @@ class Page(WebView):
         return True
 
     @classmethod
-    def open(
-        cls,
-        webdriver: WebDriver,
-        *,
-        app_root: str | None = None,
-    ) -> Self:
+    def open(cls, *args, **kwargs) -> Self:
         """Open page and initialize page object.
 
+        Navigate to application root (`app_root` argument or `APP_ROOT`
+        attribute) and initialize page object.
+
         Args:
-            webdriver: Instance of a WebDriver class for managing the browser.
-            app_root: The URL of page, by default the value of `APP_ROOT`
-                attribute is used.
+            *args: Positional arguments passed to `open_from_url`.
+            **kwargs: Keyword arguments passed to `open_from_url`.
 
         """
-        webdriver.get(url=f"{app_root or cls.APP_ROOT}")
-        # hack to not specify app_root in each page init method
-        kwargs = {}
-        if app_root:
-            kwargs = {"app_root": app_root}
-
-        # Mypy raise error on unpacking `kwargs`:
-        # "Page" has incompatible type "**dict[str, str]"; expected "int"
-        # "Page" has incompatible type "**dict[str, str]"; expected "float"
-        return cls(webdriver, **kwargs)  # type: ignore
+        return cls.open_from_url(*args, path="/", **kwargs)
 
     @classmethod
     def open_from_url(
         cls,
         webdriver: WebDriver,
-        *,
+        *args,
         path: str,
         app_root: str | None = None,
         **kwargs,
@@ -96,14 +89,17 @@ class Page(WebView):
 
         Args:
             webdriver: Instance of a WebDriver class for managing the browser.
+            *args: Additional positional arguments passed to the
+                page object initialization.
+            path: Relative URL.
             app_root: The URL of page, by default the value of `APP_ROOT`
                 attribute is used.
-            path: Relative URL.
-            **kwargs: Additional arguments passed to the
+            **kwargs: Additional keyword arguments passed to the
                 page object initialization.
 
         """
-        # hack to not specify app_root in each page init method
+        # Pass `app_root` to init only if it is specified to not require
+        # each page `__init__` method to accept `app_root` argument
         if app_root:
             kwargs["app_root"] = app_root
 
@@ -113,9 +109,7 @@ class Page(WebView):
         webdriver.get(
             url=cls._get_full_relative_url(app_root or cls.APP_ROOT, path),
         )
-
-        page = cls(webdriver, **kwargs)
-        return page
+        return cls(webdriver, *args, **kwargs)
 
     def refresh(self) -> None:
         """Refresh web page and wait until it is loaded."""
@@ -168,8 +162,12 @@ class Page(WebView):
         action.pointer_action.move_to_location(1, 1).click()
         action.perform()
 
-    @staticmethod
-    def _get_full_relative_url(app_root: str, relative_url: str) -> str:
+    @classmethod
+    def _get_full_relative_url(
+        cls,
+        app_root: str | None,
+        relative_url: str,
+    ) -> str:
         """Add relative URL to application root URL.
 
         Args:
@@ -177,7 +175,16 @@ class Page(WebView):
                 attribute is used.
             relative_url (str): Relative URL
 
+        Raises:
+            ValueError: If `app_root` is not specified.
+
         """
+        if not app_root:
+            raise ValueError(
+                f"Can't build URL for `{cls.__name__}`: application root is "
+                "not specified. Set `APP_ROOT` attribute of the page or pass "
+                "`app_root` argument.",
+            )
         # https://www.youtube.com/ -> https://www.youtube.com
         app_root = app_root.removesuffix("/")
         # /watch_list -> watch_list
